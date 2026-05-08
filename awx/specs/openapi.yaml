@@ -1,0 +1,453 @@
+openapi: 3.0.3
+info:
+  title: AWX API Smoke Spec
+  version: 0.1.0
+  description: |
+    Minimal AWX / Ansible Tower compatible API surface for Printing Press smoke testing.
+    This spec focuses on high-value read paths plus the job-template launch action.
+servers:
+  - url: https://awx.example.invalid
+    description: Placeholder AWX host; replace for live verification.
+security:
+  - basicAuth: []
+tags:
+  - name: api
+    description: Root API discovery
+  - name: job-templates
+  - name: jobs
+  - name: workflow-job-templates
+  - name: inventories
+  - name: projects
+paths:
+  /api/v2/:
+    get:
+      tags: [api]
+      summary: Get API root links
+      operationId: getApiRoot
+      responses:
+        '200':
+          description: API root
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiRoot'
+  /api/v2/job_templates/:
+    get:
+      tags: [job-templates]
+      summary: List job templates
+      operationId: listJobTemplates
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated job templates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedJobTemplates'
+  /api/v2/job_templates/{job_template_id}/:
+    get:
+      tags: [job-templates]
+      summary: Get job template detail
+      operationId: getJobTemplate
+      parameters:
+        - $ref: '#/components/parameters/JobTemplateId'
+      responses:
+        '200':
+          description: Job template detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobTemplate'
+  /api/v2/job_templates/{job_template_id}/launch/:
+    post:
+      tags: [job-templates]
+      summary: Launch job template
+      operationId: launchJobTemplate
+      parameters:
+        - $ref: '#/components/parameters/JobTemplateId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LaunchJobTemplateRequest'
+      responses:
+        '200':
+          description: Launch accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LaunchJobTemplateResponse'
+        '201':
+          description: Launch created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LaunchJobTemplateResponse'
+  /api/v2/jobs/:
+    get:
+      tags: [jobs]
+      summary: List jobs
+      operationId: listJobs
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: status
+          in: query
+          schema:
+            type: string
+          description: Filter by AWX job status.
+      responses:
+        '200':
+          description: Paginated jobs
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedJobs'
+  /api/v2/jobs/{job_id}/:
+    get:
+      tags: [jobs]
+      summary: Get job detail
+      operationId: getJob
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Job detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+  /api/v2/workflow_job_templates/:
+    get:
+      tags: [workflow-job-templates]
+      summary: List workflow job templates
+      operationId: listWorkflowJobTemplates
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated workflow job templates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkflowJobTemplates'
+  /api/v2/inventories/:
+    get:
+      tags: [inventories]
+      summary: List inventories
+      operationId: listInventories
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated inventories
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInventories'
+  /api/v2/projects/:
+    get:
+      tags: [projects]
+      summary: List projects
+      operationId: listProjects
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Paginated projects
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjects'
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      description: Page number.
+    PageSize:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 20
+      description: Page size.
+    JobTemplateId:
+      name: job_template_id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    JobId:
+      name: job_id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+  schemas:
+    SummaryFields:
+      type: object
+      additionalProperties: true
+    RelatedLinks:
+      type: object
+      additionalProperties:
+        type: string
+    ApiRoot:
+      type: object
+      properties:
+        ping:
+          type: string
+          example: /api/v2/ping/
+        config:
+          type: string
+          example: /api/v2/config/
+        me:
+          type: string
+          example: /api/v2/me/
+        job_templates:
+          type: string
+          example: /api/v2/job_templates/
+        workflow_job_templates:
+          type: string
+          example: /api/v2/workflow_job_templates/
+        inventories:
+          type: string
+          example: /api/v2/inventories/
+        projects:
+          type: string
+          example: /api/v2/projects/
+        jobs:
+          type: string
+          example: /api/v2/jobs/
+    NamedResource:
+      type: object
+      required: [id, type, url, related, summary_fields, created, modified, name]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        url:
+          type: string
+        related:
+          $ref: '#/components/schemas/RelatedLinks'
+        summary_fields:
+          $ref: '#/components/schemas/SummaryFields'
+        created:
+          type: string
+          format: date-time
+        modified:
+          type: string
+          format: date-time
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+    JobTemplate:
+      allOf:
+        - $ref: '#/components/schemas/NamedResource'
+        - type: object
+          required: [job_type, inventory, project, playbook]
+          properties:
+            job_type:
+              type: string
+              example: run
+            inventory:
+              type: integer
+              nullable: true
+            project:
+              type: integer
+              nullable: true
+            playbook:
+              type: string
+            ask_variables_on_launch:
+              type: boolean
+            ask_inventory_on_launch:
+              type: boolean
+            ask_limit_on_launch:
+              type: boolean
+    WorkflowJobTemplate:
+      allOf:
+        - $ref: '#/components/schemas/NamedResource'
+        - type: object
+          properties:
+            inventory:
+              type: integer
+              nullable: true
+            organization:
+              type: integer
+              nullable: true
+    Inventory:
+      allOf:
+        - $ref: '#/components/schemas/NamedResource'
+        - type: object
+          properties:
+            organization:
+              type: integer
+              nullable: true
+            kind:
+              type: string
+              nullable: true
+            host_filter:
+              type: string
+              nullable: true
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/NamedResource'
+        - type: object
+          properties:
+            organization:
+              type: integer
+              nullable: true
+            scm_type:
+              type: string
+              nullable: true
+            scm_url:
+              type: string
+              nullable: true
+            status:
+              type: string
+              nullable: true
+    Job:
+      allOf:
+        - $ref: '#/components/schemas/NamedResource'
+        - type: object
+          required: [status, failed]
+          properties:
+            status:
+              type: string
+              enum: [new, pending, waiting, running, successful, failed, error, canceled]
+            failed:
+              type: boolean
+            job_template:
+              type: integer
+              nullable: true
+            workflow_job_template:
+              type: integer
+              nullable: true
+            launch_type:
+              type: string
+              nullable: true
+            started:
+              type: string
+              format: date-time
+              nullable: true
+            finished:
+              type: string
+              format: date-time
+              nullable: true
+    LaunchJobTemplateRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        inventory:
+          type: integer
+          minimum: 1
+        limit:
+          type: string
+        job_tags:
+          type: string
+        extra_vars:
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: string
+              description: JSON or YAML serialized extra_vars accepted by AWX.
+    LaunchJobTemplateResponse:
+      type: object
+      required: [job, ignored_fields]
+      properties:
+        job:
+          type: integer
+        ignored_fields:
+          type: object
+          additionalProperties: true
+        id:
+          type: integer
+          nullable: true
+        url:
+          type: string
+          nullable: true
+        status:
+          type: string
+          nullable: true
+    PaginatedBase:
+      type: object
+      required: [count, next, previous, results]
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            type: object
+    PaginatedJobTemplates:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedBase'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/JobTemplate'
+    PaginatedWorkflowJobTemplates:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedBase'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/WorkflowJobTemplate'
+    PaginatedInventories:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedBase'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/Inventory'
+    PaginatedProjects:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedBase'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/Project'
+    PaginatedJobs:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedBase'
+        - type: object
+          properties:
+            results:
+              type: array
+              items:
+                $ref: '#/components/schemas/Job'
